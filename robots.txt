@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://bgokcan.github.io/formula-sprint-3d/sitemap.xml
