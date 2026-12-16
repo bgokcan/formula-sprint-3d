@@ -152,7 +152,7 @@ body.racing.coarse{overflow:hidden}
  body.coarse .stat{display:none}body.coarse .dash{bottom:auto;top:52px;right:8px;padding:6px 10px;font-size:10px}body.coarse .dash .spd{font-size:26px}
  body.coarse #mini{display:none}body.coarse .btns button{min-height:30px;font-size:11px;padding:0 8px}body.coarse .lg{display:none}
  body.coarse .touch{padding:8px 10px}body.coarse #steerPad{height:72px}body.coarse .touch button.big{width:80px;height:80px}body.coarse .ban{top:44px;font-size:13px}body.coarse .quali{top:44px;font-size:10px;padding:6px 10px}}
-.help{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;color:var(--mut);font-size:15px}.padHelp{margin-top:8px;gap:6px 18px;align-items:center}.padHelp .pht{font-weight:700;color:var(--ink)}.padHelp .phEd{font:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.help{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:14px;color:var(--mut);font-size:15px}.padF{outline:3px solid #ffd400!important;outline-offset:2px;filter:brightness(.62) saturate(1.1);box-shadow:0 0 0 6px rgba(255,212,0,.25)!important}.padHelp{margin-top:8px;gap:6px 18px;align-items:center}.padHelp .pht{font-weight:700;color:var(--ink)}.padHelp .phEd{font:inherit;font-size:12px;font-weight:700;padding:3px 9px;border-radius:7px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 kbd{font:600 13px Archivo,sans-serif;border:1px solid currentColor;border-radius:4px;padding:1px 6px;margin-right:4px}
 .board{margin-top:28px;border-top:6px solid var(--ink);padding-top:14px;max-width:820px}
 .board h2{font:800 30px/1.05 Archivo,sans-serif;font-stretch:112%;margin:0 0 8px}
@@ -357,7 +357,7 @@ kbd{font:600 13px Archivo,sans-serif;border:1px solid currentColor;border-radius
       <div class="card resCard"><div id="rkBan" class="rkBan" hidden><span class="rkIc"></span><div class="rkMid"><b class="rkTier"></b><small class="rkElo"></small></div><span class="rkD"></span><small class="rkProm"></small></div><h2 id="resTitle"></h2><table class="res" id="resTable"></table><p id="resNote" class="info"></p><p id="resSub" class="info"></p><div id="resChamp" class="champTbl" hidden></div><button class="go" id="again"></button><button class="ghost" id="replayBtn" data-i18n="rpBtn"></button><button class="ghost" id="toMenu" data-i18n="btnMenu"></button></div>
     </div>
   </div>
-  <div class="help"><button class="kbBtn" id="kbBtn" type="button">⌨️ QWERTY</button><span><kbd>↑</kbd><kbd id="kUp">W</kbd><span data-i18n="hGas"></span></span><span><kbd>Space</kbd><kbd>↓</kbd><kbd>S</kbd><span data-i18n="hBrake"></span></span><span><kbd>←</kbd><kbd>→</kbd><kbd id="kLeft">A</kbd><kbd id="kRight">D</kbd><span data-i18n="hSteer"></span></span><span><kbd>C</kbd><kbd>V</kbd><span data-i18n="hCam"></span></span><span><kbd>Shift</kbd><span data-i18n="hBoost"></span></span><span><kbd>P</kbd><span data-i18n="hPause"></span></span><span><kbd>R</kbd><span data-i18n="hRestart"></span></span><span><kbd>B</kbd><span data-i18n="hPit"></span></span><span><kbd>T</kbd><span data-i18n="hTo"></span></span><span><kbd>1</kbd>–<kbd>5</kbd><span data-i18n="hTyre"></span></span></div>
+  <div class="help"><button class="kbBtn" id="kbBtn" type="button">⌨️ QWERTY</button><span><kbd id="kUp">W</kbd><span data-i18n="hGas"></span></span><span><kbd>S</kbd><kbd>Space</kbd><span data-i18n="hBrake"></span></span><span><kbd id="kLeft">A</kbd><kbd id="kRight">D</kbd><span data-i18n="hSteer"></span></span><span><kbd>C</kbd><kbd>V</kbd><span data-i18n="hCam"></span></span><span><kbd>Shift</kbd><span data-i18n="hBoost"></span></span><span><kbd>P</kbd><span data-i18n="hPause"></span></span><span><kbd>R</kbd><span data-i18n="hRestart"></span></span><span><kbd>B</kbd><span data-i18n="hPit"></span></span><span><kbd>T</kbd><span data-i18n="hTo"></span></span><span><kbd>1</kbd>–<kbd>5</kbd><span data-i18n="hTyre"></span></span></div>
   <div class="help padHelp" id="padHelpBar" hidden></div>
   <section class="board">
     <h2 data-i18n="board"></h2>
@@ -915,16 +915,23 @@ function drive(c,thr,brk,st,dt){
   c.sm=onTrack&&STRZ[c.idx]&&!brk&&RAIN<0.5&&!vscOn?1:0;const bo=c.boostOn&&thr&&c.ers>0.01&&!vscOn;
   vmax*=(c.sm?1.045:1)*(bo?(c.om?1.04:1.025):1);if(vscOn){let cap=0.56;if(scOn){const pc=progress(c);let ah=null,gd=1e9;for(const o of cars){if(o===c||o.gone||o.dn||o.pit>=2||o.fin!=null)continue;const d=progress(o)-pc;if(d>0&&d<gd){gd=d;ah=o;}}cap=!ah?0.46:gd>18?0.74:gd>8?0.5:Math.min(0.5,Math.max(0.3,ah.v/c.vtop-0.02));}vmax=Math.min(vmax,c.vtop*cap);}
   if(bo)c.ers=Math.max(0,c.ers-dt*0.24);if(brk)c.ers=Math.min(c.om?1.35:1,c.ers+brk*0.32*dt);else if(!thr)c.ers=Math.min(c.om?1.35:1,c.ers+0.05*dt);
-  if(thr)c.v+=c.acc*thr*(1+0.1*c.tow)*(bo?(c.om?1.32:1.2):1)*(1-(Math.max(0,c.v)/Math.max(vmax,1))**2)*dt;
+  // çekiş: düşük hızda tam gaz, özellikle ıslakta ve çimde, arka tekerleri patinaja düşürür
+  const spd0=Math.abs(c.v),spin=thr*Math.max(0,1-spd0/170)*(0.18+0.55*WET)*(onTrack?1:1.5)*(c.ty===0&&WET>0.4?1.3:1);c.spin=spin;
+  if(thr)c.v+=c.acc*thr*(1-0.42*Math.min(1,spin))*(1+0.1*c.tow)*(bo?(c.om?1.32:1.2):1)*(1-(Math.max(0,c.v)/Math.max(vmax,1))**2)*dt;
   if(brk)c.v-=BRK*brk*c.brk*(0.55+0.45*Math.min(1,c.v/c.vtop))*(0.55+0.45*Math.min(1,c.grip/c.cg))*dt*(onTrack?1:0.6);
   if(!thr&&!brk)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),(Math.abs(c.v)*0.12+12)*dt);
   if(c.v>vmax)c.v-=Math.min(c.v-vmax,(onTrack?160:420)*dt);
   c.v=Math.max(c.v,brk&&!c.ai&&c.v<4?-40:(c.v<0&&!brk?0:c.v));
   st=Math.max(-1,Math.min(1,st+(c.d[2]-c.d[3])*0.12));
-  c.steer+=(st-c.steer)*Math.min(1,dt*9);
+  c.steer+=(st-c.steer)*Math.min(1,dt*(c.ai?9:9-3.5*Math.min(1,Math.abs(c.v)/320))); // yüksek hızda direksiyon daha sakin tepki verir
   const sp=Math.abs(c.v),yaw=Math.min(sp/RMIN,aLat(c)/Math.max(sp,1));
   c.lat=Math.abs(c.steer)*Math.min(1,(sp*sp/RMIN)/Math.max(1,aLat(c)));c.thr=thr;c.bk=brk?(typeof brk==='number'?brk:1):0;
-  c.a+=c.steer*yaw*dt*Math.sign(c.v||1)+c.yr*dt;c.yr*=Math.exp(-2.5*dt);
+  // ağırlık transferi: frende ön lastik yüklenir (araç daha iyi döner), gazda ön hafifler (hafif önden kayma);
+  // sert frende direksiyon kırılırsa ön teker kilitlenip düz gitmek ister; çimde ve ıslakta tutuş azalır
+  const sN=Math.min(1,sp/140);let ym=1;if(!c.ai){ym=1+0.10*c.bk*sN-0.06*thr*Math.min(1,sp/180);
+  if(c.bk>0.9&&Math.abs(c.steer)>0.45&&sp>90)ym*=1-0.22*(0.5+0.5*WET);if(!onTrack)ym*=0.78;}
+  if(c.spin>0.22&&Math.abs(c.steer)>0.15&&!c.ai)c.yr+=Math.sign(c.steer)*(c.spin-0.22)*1.2*dt*Math.sign(c.v||1); // patinajda arka kayar
+  c.a+=c.steer*yaw*ym*dt*Math.sign(c.v||1)+c.yr*dt;c.yr*=Math.exp(-2.5*dt);
   if(Math.abs(c.v)>60){const f=cw*0.06*Math.min(1,Math.abs(c.v)/400);c.sx+=-sa0*f*dt*3;c.sy+=ca0*f*dt*3;}
   const k=Math.exp(-3*dt);c.x+=Math.cos(c.a)*c.v*dt+c.sx*dt;c.y+=Math.sin(c.a)*c.v*dt+c.sy*dt;c.sx*=k;c.sy*=k;
   c.wear+=c.wr*tyreWearMul(c.ty,WET)*sp*dt/lapLen;
@@ -2358,7 +2365,7 @@ function remapTick(gp){const R=REMAP;if(performance.now()-R.t0>9000){REMAP=null;
   PACT.forEach(k=>{if(k!==act&&same(m[k],src))m[k]=old?{...old}:{t:'x'};});
   m[act]=src;PCUST=pmClean(m);ss('fs-pmap',PCUST);PMODE='custom';ss('fs-pmode',PMODE);PM=pmClean(PCUST);REMAP=null;
   pmPrev={};PACT.forEach(k=>{pmPrev[k]=pmDown(gp,PM[k]);});$('pmMsg').textContent=t('pmSaved',t('pa_'+act),pmLabel(src,act));renderPM();}
-function renderPadHelp(){const el=$('padHelpBar');if(!el)return;if(!padGp){el.hidden=true;return;}el.hidden=false;const wh=isWheel(padGp);
+function renderPadHelp(){const el=$('padHelpBar');if(!el)return;const kbr=document.querySelector('.help:not(.padHelp)');if(kbr)kbr.hidden=!!padGp;if(!padGp){el.hidden=true;navClear();return;}el.hidden=false;const wh=isWheel(padGp);
   const kb=s=>`<kbd>${esc(s)}</kbd>`;const parts=PACT.map(k=>{if(wh&&(k==='gas'||k==='brake'||k==='steer'))return `<span>${kb(t(k==='steer'?'phWheel':'phPedal'))}${esc(t('pa_'+k))}</span>`;const s=PM[k];if(!s||s.t==='x')return '';return `<span>${kb(pmLabel(s,k))}${esc(t('pa_'+k))}</span>`;}).join('');
   el.innerHTML=`<span class="pht">🎮 ${esc(wh?t('phWheelT'):t('pm_'+PMODE))}</span>${parts}<button class="phEd" type="button" id="phEdit">${esc(t('phEdit'))}</button>`;}
 function renderPM(){renderPadHelp();const sel=$('pmSel');if(!sel)return;
@@ -2376,7 +2383,32 @@ function padHaptics(dt){if(!padGp||!padCfg.rum||!me||mode==='menu'||paused){padL
   else if(gr>padLastG&&me.thr>0.5&&gr>1){rumble(0.25,0.1,60);}
   padLastV=me.v;padLastD=dmg;padLastG=gr;rumHold-=dt;rumT-=dt;if(rumHold>0||rumT>0)return;rumT=0.09;
   const sp=Math.min(1,Math.abs(me.v)/400),off=me.dist>W/2+8,kerb=!off&&me.dist>W/2-5,slide=Math.max(0,(me.lat||0)-0.9)*6;
-  const s=off?0.45*sp+0.15:0,w=off?0.5*sp:kerb?0.55*sp:slide>0?Math.min(0.4,slide*0.4):0;if(s>0.02||w>0.02)rumble(s,w,110);}
+  const s=off?0.45*sp+0.15:0,w=Math.max(off?0.5*sp:kerb?0.55*sp:slide>0?Math.min(0.4,slide*0.4):0,(me.spin||0)>0.2?Math.min(0.5,me.spin*0.7):0);if(s>0.02||w>0.02)rumble(s,w,110);}
+
+// ---------- kumandayla menüde gezinme: seçili tuş kararır, A basar, B geri ----------
+let NAVF=null,navRootL=null,navRep=0,navDir='';
+function navRoot(){let best=null,bz=-1;document.querySelectorAll('.overlay').forEach(o=>{if(o.hidden||!o.getClientRects().length)return;const z=+getComputedStyle(o).zIndex||0;if(z>=bz){bz=z;best=o;}});return best;}
+function navItems(R){return [...R.querySelectorAll('button,select,input:not([type=hidden]),a[href]')].filter(el=>!el.disabled&&el.getClientRects().length&&!el.closest('[hidden]')&&getComputedStyle(el).visibility!=='hidden');}
+function navSet(el){if(NAVF&&NAVF!==el)NAVF.classList.remove('padF');NAVF=el;if(!el)return;el.classList.add('padF');try{el.focus({preventScroll:true});}catch(e){}el.scrollIntoView({block:'nearest',inline:'nearest'});}
+function navClear(){if(NAVF)NAVF.classList.remove('padF');NAVF=null;}
+function navPref(R,it){const pick=['quickPlay','again','readyBtn','dyGo','crStart','qRace'].map(id=>$(id)).find(el=>el&&it.includes(el));return pick||it[0];}
+function navMove(dx,dy){const R=navRoot();if(!R)return;const it=navItems(R);if(!it.length)return;if(!NAVF||!it.includes(NAVF)){navSet(navPref(R,it));return;}
+  if(dx&&(NAVF.tagName==='SELECT'||(NAVF.tagName==='INPUT'&&NAVF.type==='range'))){if(NAVF.tagName==='SELECT'){const n=NAVF.options.length;if(n){NAVF.selectedIndex=(NAVF.selectedIndex+dx+n)%n;NAVF.dispatchEvent(new Event('change',{bubbles:true}));}}else{dx>0?NAVF.stepUp():NAVF.stepDown();NAVF.dispatchEvent(new Event('input',{bubbles:true}));NAVF.dispatchEvent(new Event('change',{bubbles:true}));}return;}
+  const a=NAVF.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+  for(const el of it){if(el===NAVF)continue;const b=el.getBoundingClientRect(),ex=dx?(dx>0?b.left:b.right):b.left+b.width/2,ey=dy?(dy>0?b.top:b.bottom):b.top+b.height/2,ddx=(b.left+b.width/2)-ax,ddy=(b.top+b.height/2)-ay;
+    const along=dx?(ex-ax)*dx:(ey-ay)*dy;if(along<=-2||(dx?ddx*dx:ddy*dy)<=6)continue;const ortho=dx?Math.max(0,Math.abs(ddy)-a.height/2):Math.max(0,Math.abs(ddx)-a.width/2);const s=Math.max(0,along)+ortho*3;if(s<bs){bs=s;best=el;}}
+  if(best)navSet(best);}
+function navBack(R){const c=[...R.querySelectorAll('[id$="Close"],[data-i18n="close"],#leaveBtn,#toMenu')].find(el=>!el.disabled&&el.getClientRects().length&&!el.closest('[hidden]'));if(c)c.click();}
+function navTick(gp,dt){const R=navRoot();if(!R){if(navRootL){navClear();navRootL=null;}return false;}
+  const B=i=>gp.buttons[i]||{pressed:false},edge=i=>B(i).pressed&&!padPrev[i];
+  if(R!==navRootL||!NAVF||!document.contains(NAVF)||!navItems(R).includes(NAVF)){navRootL=R;const it=navItems(R);if(it.length)navSet(navPref(R,it));}
+  const ax=gp.axes[0]||0,ay=gp.axes[1]||0;let d=B(14).pressed?'l':B(15).pressed?'r':B(12).pressed?'u':B(13).pressed?'d':ax<-0.6?'l':ax>0.6?'r':ay<-0.6?'u':ay>0.6?'d':'';
+  if(d&&d!==navDir){navRep=0.38;navMove(d==='l'?-1:d==='r'?1:0,d==='u'?-1:d==='d'?1:0);}else if(d){navRep-=dt;if(navRep<=0){navRep=0.13;navMove(d==='l'?-1:d==='r'?1:0,d==='u'?-1:d==='d'?1:0);}}navDir=d;
+  if(edge(0)&&NAVF){const el=NAVF;if(el.tagName==='SELECT'){const n=el.options.length;if(n){el.selectedIndex=(el.selectedIndex+1)%n;el.dispatchEvent(new Event('change',{bubbles:true}));}}else if(el.tagName==='INPUT'&&el.type==='checkbox'){el.click();}else if(el.tagName==='INPUT'){el.focus();}else el.click();}
+  if(edge(1))navBack(R);
+  if(edge(9)){if(R===$('menu')&&mode==='menu')quickPlay();else if(R===$('results'))$('again').click();else navBack(R);}
+  return true;}
+addEventListener('mousedown',()=>{if(NAVF)NAVF.classList.remove('padF');},true);
 function pollPad(dt){let gp=null;try{const gps=navigator.getGamepads?navigator.getGamepads():[];for(const g of gps||[])if(g&&g.connected&&(g.axes.length||g.buttons.length)){if(!gp||isWheel(g))gp=g;}}catch(e){}
   const hadGp=!!padGp;padGp=gp;if(!gp){pad.t=pad.b=pad.s=pad.boost=0;padCal=null;padCalId='';if(hadGp)renderPadHelp();return;}
   if(padCalId!==gp.id){padCalId=gp.id;padRest=gp.axes.slice();padCal=ls(calKey(gp),null)||padDefaults(gp);showMsg('🎮 '+t(isWheel(gp)?'padWheel':'padOn'),2.2);renderPadHelp();}
@@ -2386,12 +2418,12 @@ function pollPad(dt){let gp=null;try{const gps=navigator.getGamepads?navigator.g
   if(wh){pad.s=steerIn(gp);pad.t=rawIn(gp,padCal.th);pad.b=rawIn(gp,padCal.br);}else{pad.s=pmSteer(gp);pad.t=pmVal(gp,PM.gas);pad.b=pmVal(gp,PM.brake);}
   pad.t=pad.t<0.03?0:pad.t;pad.b=pad.b<0.03?0:pad.b;pad.boost=pmDown(gp,PM.boost)?1:0;
   const edge=i=>B(i).pressed&&!padPrev[i],E=pmEdges(gp),std=gp.mapping==='standard'&&!wh;
-  if(mode==='menu'){if(!$('padUI').hidden){if(edge(9)||edge(1))$('padUI').hidden=true;}else if(edge(9)||(std&&edge(0))){if(!$('inspect').hidden)closeInspect();else quickPlay();}}
+  if(navTick(gp,dt||0.016)){}
   else if(PHOTO){if(edge(0))photoShot();if(E.photo||edge(1))photoExit();}
   else{if(PG&&!PG.done&&(edge(0)||edge(1)||E.boost||E.gas))pitGamePress();if(E.strat)toggleStrat();if(E.pit&&me&&race)requestPit(me,me.pit!==1);if(E.cam)toggleView();if(E.tyre&&me)me.nextTy=(me.nextTy+TYRES.length-1)%TYRES.length;
     if(E.team)teamOrder();if(E.photo&&race){photoToggle();}
     if(E.pause&&mode==='solo'&&race&&race.phase==='race'){paused=!paused;showMsg(paused?t('paused'):'',0);}if(E.menu)openMenu();
-    if(!$('results').hidden&&(edge(0)||edge(9)))$('again').click();}
+}
   padPrev=gp.buttons.map(b=>b.pressed);padHaptics(dt||0.016);padUI(gp);}
 // kalibrasyon sihirbazı: 1) direksiyonu sağa çevir 2) gaza bas 3) frene bas
 function startCalib(){if(!padGp){$('padStep').textContent=t('padNone');return;}padCalib={k:0,base:null,hold:0,res:{},rel:0};}
