@@ -1783,8 +1783,7 @@ function prLeaf(col){const c=new T.Color(col).multiplyScalar(1.7);c.r=Math.min(1
     sh.fragmentShader='uniform vec3 uSunV;uniform vec3 uSunC;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n{vec3 vd=-normalize(vViewPosition);float tr=pow(max(dot(vd,uSunV),0.0),4.0)*0.95+max(dot(-normal,uSunV),0.0)*0.4;reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.1,1.2,0.55)*uSunC*tr*0.85;}');});return m;}
 // vernikli metalik boya: üst vernik pürüzsüz kalır, alttaki metal pullar nesne uzayında prosedürel parlar
 function prPaint(m){if(!m||!m.isMeshPhysicalMaterial)return m;if(m.metalness<0.3)m.metalness=0.42;m.roughness=Math.min(m.roughness,0.36);m.clearcoat=1;m.clearcoatRoughness=0.04;
-  addOBC(m,'flake',sh=>{sh.vertexShader='varying vec3 vFlP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFlP=position;');
-    sh.fragmentShader='varying vec3 vFlP;\nvec3 prH3(vec3 p){p=fract(p*vec3(0.1031,0.103,0.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec3 fq=vFlP*14.0;vec3 fw3=fwidth(fq);float fpx=max(fw3.x,max(fw3.y,fw3.z));float fd=1.0-smoothstep(0.12,0.35,fpx);if(fd>0.0){vec3 fr=prH3(floor(fq))-0.5;normal=normalize(normal+fr*0.18*fd);}}');});return m;}
+  return m;}
 // arka yağmur/fren ışığı: LED ızgaralı emissive harita
 function prLedTex(){if(PR.tex.led)return PR.tex.led;const c=document.createElement('canvas');c.width=64;c.height=32;const g=c.getContext('2d');g.fillStyle='#200';g.fillRect(0,0,64,32);for(let y=0;y<4;y++)for(let x=0;x<8;x++){const r=g.createRadialGradient(4+x*8,4+y*8,0,4+x*8,4+y*8,4);r.addColorStop(0,'#fff');r.addColorStop(0.5,'#f33');r.addColorStop(1,'#300');g.fillStyle=r;g.fillRect(x*8,y*8,8,8);}
   const t=new T.CanvasTexture(c);t.userData={keep:true};PR.tex.led=t;return t;}
@@ -1799,29 +1798,29 @@ function prLoadEnv(k){if(PR.env[k]!==undefined||!pmrem||!window.createImageBitma
 function prApplyEnv(k){prLoadEnv(k);if(PR.env[k])scene.environment=PR.env[k];}
 // --- kademeli gölgeler ---
 function prCsmMake(){if(PR.csm||!window.THREE_CSM)return;try{
-  PR.csm=new window.THREE_CSM({maxFar:3200,cascades:3,mode:'custom',customSplitsCallback:(n,near,far,tg)=>{tg.push(0.035,0.16,1);},parent:scene,shadowMapSize:2048,lightDirection:new T.Vector3(-0.5,-0.8,-0.3).normalize(),camera:cam,lightIntensity:0.75,lightNear:1,lightFar:9000,lightMargin:700,shadowBias:-0.00025});
-  PR.csm.lights.forEach((l,i)=>{l.shadow.radius=[3.2,2.2,1.6][i]||1.5;l.shadow.normalBias=0.4;l.visible=false;l.castShadow=false;});}catch(e){console.warn('[csm]',e);PR.csm=null;}}
+  PR.csm=new window.THREE_CSM({maxFar:3200,cascades:3,mode:'custom',customSplitsCallback:(n,near,far,tg)=>{tg.push(0.035,0.16,1);},parent:scene,shadowMapSize:2048,lightDirection:new T.Vector3(-0.5,-0.8,-0.3).normalize(),camera:cam,lightIntensity:0.75,lightNear:1,lightFar:9000,lightMargin:700,shadowBias:-0.0005});
+  PR.csm.lights.forEach((l,i)=>{l.shadow.radius=[3.2,2.2,1.6][i]||1.5;l.shadow.normalBias=0.9;l.visible=false;l.castShadow=false;});}catch(e){console.warn('[csm]',e);PR.csm=null;}}
 function prCsmMat(m,on){if(!m.isMeshStandardMaterial)return;if(on){m.defines=m.defines||{};if(!m.defines.USE_CSM){m.defines.USE_CSM=1;m.defines.CSM_CASCADES=PR.csm.cascades;m.needsUpdate=true;}
     addOBC(m,'csm',sh=>{if(!PR.csm)return;const br=[];PR.csm.getExtendedBreaks(br);sh.uniforms.CSM_cascades={value:br};sh.uniforms.cameraNear={value:cam.near};sh.uniforms.shadowFar={value:Math.min(cam.far,PR.csm.maxFar)};PR.csm.shaders.set(m,sh);});}
   else if(m.defines&&m.defines.USE_CSM){delete m.defines.USE_CSM;delete m.defines.CSM_CASCADES;m.needsUpdate=true;}}
 function prCsmSet(on){renderer.shadowMap.type=on?T.PCFShadowMap:T.PCFSoftShadowMap;PR.recomp=1;if(on&&!PR.csm)prCsmMake();if(!PR.csm){on=false;}PR.csmOn=on;if(PR.csm){PR.csm.lights.forEach(l=>{l.visible=on;l.castShadow=on;});}sun.visible=!on;PR.dirty=1;}
 // --- gerçek zamanlı küp yansıması (oyuncu aracı ve ıslak pist) ---
-function prCubeInit(){if(PR.cube)return;const rt=new T.WebGLCubeRenderTarget(128,{format:T.RGBFormat,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});const cc=new T.CubeCamera(2,9000,rt);scene.add(cc);PR.cube={rt,cc,n:0,mats:[]};}
+function prCubeInit(){if(PR.cube)return;const rt=new T.WebGLCubeRenderTarget(256,{format:T.RGBFormat,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter});const cc=new T.CubeCamera(2,9000,rt);scene.add(cc);PR.cube={rt,cc,n:0,mats:[]};}
 function prCubeUpdate(){if(!PR.hi||!me||!PR.cube)return;if((PR.cube.n++)%3)return;const k=cars.indexOf(me),m=carMeshes[k];const vis=m?m.g.visible:false,wv=wheelRig?wheelRig.visible:false;
   if(m)m.g.visible=false;if(wheelRig)wheelRig.visible=false;PR.cube.cc.position.set(me.x,(typeof carH==='function'?carH(me):0)+5,me.y);const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;
-  try{PR.cube.cc.update(renderer,scene);}catch(e){}renderer.shadowMap.autoUpdate=au;if(m)m.g.visible=vis;if(wheelRig)wheelRig.visible=wv;}
+  try{PR.cube.cc.update(renderer,scene);if(PR.cube.n%6===1){const old=PR.cube.pm;PR.cube.pm=pmrem.fromCubemap(PR.cube.rt.texture);PR.cube.mats.forEach(x=>{if(x.envMap!==PR.cube.pm.texture){const f=!x.envMap;x.envMap=PR.cube.pm.texture;if(f)x.needsUpdate=true;}});if(PR.wetEnv&&asphM){const f=!asphM.envMap;asphM.envMap=PR.cube.pm.texture;if(f)asphM.needsUpdate=true;}if(old)old.dispose();}}catch(e){}renderer.shadowMap.autoUpdate=au;if(m)m.g.visible=vis;if(wheelRig)wheelRig.visible=wv;}
 function prCarEnv(){const k=me?cars.indexOf(me):-1,m=carMeshes[k],want=PR.hi&&m?m:null;if(PR.cube&&PR.cube.car===want)return;
   if(PR.cube)PR.cube.mats.forEach(x=>{x.envMap=null;x.needsUpdate=true;});if(!want||!PR.cube){if(PR.cube){PR.cube.mats=[];PR.cube.car=null;}return;}
-  const L=[];want.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial&&!L.includes(o.material))L.push(o.material);});L.forEach(x=>{x.envMap=PR.cube.rt.texture;x.envMapIntensity=x.isMeshPhysicalMaterial?1.0:0.7;x.needsUpdate=true;});PR.cube.mats=L;PR.cube.car=want;}
+  const L=[];want.g.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial&&!L.includes(o.material))L.push(o.material);});L.forEach(x=>{x.envMap=PR.cube.pm?PR.cube.pm.texture:null;x.envMapIntensity=x.isMeshPhysicalMaterial?1.0:0.7;x.needsUpdate=true;});PR.cube.mats=L;PR.cube.car=want;}
 // --- son işleme: MSAA sahne + nesne hız geçişi + birleşik efekt shader'ı ---
 const PRV_VS='void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',PRV_FS='uniform vec2 uV;void main(){gl_FragColor=vec4(uV*5.0+0.5,0.0,1.0);}';
 const PRP_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
 const PRP_FS='varying vec2 vUv;uniform sampler2D tC;uniform sampler2D tV;uniform vec4 uHaze[8];uniform int uNH;uniform float uAsp;uniform float uTime;uniform float uShim;uniform float uHor;uniform vec3 uSun;uniform vec3 uSunC;uniform float uMB;\n'+GLN+
  'void main(){vec2 uv=vUv;vec2 off=vec2(0.0);\n'+
  ' for(int i=0;i<8;i++){if(i>=uNH)break;vec4 hz=uHaze[i];vec2 d=(uv-hz.xy)*vec2(uAsp,1.0);float f=1.0-smoothstep(0.0,hz.z,length(d));if(f<=0.0)continue;f*=smoothstep(-hz.z,hz.z*0.2,uv.y-hz.y);\n'+
- '  off+=f*hz.w*vec2(prN(uv*vec2(70.0,38.0)+vec2(0.0,-uTime*7.0))-0.5,prN(uv*vec2(55.0,44.0)+vec2(3.1,-uTime*8.0))-0.5);}\n'+
+ '  off+=f*hz.w*vec2(prN(uv*vec2(34.0,20.0)+vec2(0.0,-uTime*6.0))-0.5,prN(uv*vec2(28.0,22.0)+vec2(3.1,-uTime*7.0))-0.5);}\n'+
  ' float sb=uShim*(1.0-smoothstep(0.0,0.05,abs(uv.y-(uHor-0.025))));off+=sb*0.2*vec2(prN(uv*vec2(160.0,50.0)+vec2(0.0,-uTime*4.0))-0.5,prN(uv*vec2(130.0,70.0)-uTime*3.0)-0.5);\n'+
- ' uv+=off*0.018;vec3 col=texture2D(tC,uv).rgb;\n'+
+ ' uv+=off*0.010;vec3 col=texture2D(tC,uv).rgb;\n'+
  ' vec4 vs=texture2D(tV,vUv);if(vs.a>0.5&&uMB>0.0){vec2 v=clamp((vs.xy-0.5)/5.0*0.5*uMB,vec2(-0.035),vec2(0.035));if(dot(v,v)>1e-7){vec3 acc=col;float ws=1.0;for(int i=0;i<10;i++){float t=float(i)/9.0-0.5;vec2 su=uv+v*t;float w=texture2D(tV,su).a>0.5?1.0:0.6;acc+=texture2D(tC,su).rgb*w;ws+=w;}col=acc/ws;}}\n'+
  ' if(uSun.z>0.001){vec2 dl=(uv-uSun.xy)/40.0;vec2 su=uv;float il=1.0,ac=0.0;for(int i=0;i<40;i++){su-=dl;vec3 s=texture2D(tC,clamp(su,0.0,1.0)).rgb;float br=max(0.0,dot(s,vec3(0.3,0.5,0.2))-0.6)/0.4;ac+=br*il*exp(-length((su-uSun.xy)*vec2(uAsp,1.0))*2.2);il*=0.962;}col+=uSunC*ac/40.0*uSun.z;}\n'+
  ' gl_FragColor=vec4(col,1.0);}';
@@ -1839,13 +1838,13 @@ function prTagCars(){carMeshes.forEach((m,k)=>{if(!m||m.g.userData.prTag)return;
 function prPostUniforms(dt){const P0=PR.post,U=P0.mat.uniforms,vp=_pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),dtn=dt>0?Math.min(2.5,(1/60)/dt):1;
   U.uTime.value+=dt;U.uAsp.value=cam.aspect;
   // nesne başına hız (yalnızca araçlar)
-  carMeshes.forEach(m=>{if(!m||!m.g.userData.prV)return;const p=m.g.getWorldPosition(_pv);_pv2.copy(p).applyMatrix4(vp);const now=[_pv2.x,_pv2.y];
+  carMeshes.forEach((m,k)=>{if(!m||!m.g.userData.prV)return;if(cars[k]===PR.tgt){m.g.userData.prV.set(0,0);m.__pp=null;return;}const p=m.g.getWorldPosition(_pv);_pv2.copy(p).applyMatrix4(vp);const now=[_pv2.x,_pv2.y];
     if(m.__pp){_pv2.copy(m.__pp).applyMatrix4(PR.prevVP);m.g.userData.prV.set((now[0]-_pv2.x)*dtn,(now[1]-_pv2.y)*dtn).clampScalar(-0.09,0.09);}else m.g.userData.prV.set(0,0);m.__pp=(m.__pp||new T.Vector3()).copy(p);});
   PR.prevVP.copy(vp);
   // ısı titreşimi: önündeki araçların egzozu + sıcak, kuru havada ufukta yer titreşimi
-  const cp=cam.position;let n=0;const list=[];cars.forEach((c,k)=>{if(c.gone||c.dn||c.ghost)return;const m=carMeshes[k];if(!m||!m.g.visible)return;const ex=carPt(c,-22.5,3.4,0),d=Math.hypot(ex[0]-cp.x,ex[2]-cp.z);if(d>900||d<4)return;list.push([d,c,ex]);});
+  const cp=cam.position;let n=0;const list=[];cars.forEach((c,k)=>{if(c.gone||c.dn||c.ghost)return;const m=carMeshes[k];if(!m||!m.g.visible)return;if(c===PR.tgt)return;const ex=carPt(c,-22.5,3.4,0),d=Math.hypot(ex[0]-cp.x,ex[2]-cp.z);if(d>900||d<70)return;list.push([d,c,ex]);});
   list.sort((a,b)=>a[0]-b[0]);for(const [d,c,ex] of list){if(n>=8)break;_pv.set(ex[0],ex[1],ex[2]).project(cam);if(_pv.z>1||_pv.x<-1.3||_pv.x>1.3||_pv.y<-1.3||_pv.y>1.3)continue;
-    U.uHaze.value[n].set(_pv.x*0.5+0.5,_pv.y*0.5+0.5,Math.min(0.16,Math.max(0.025,9/d)),Math.min(1,Math.abs(c.v)/260+0.25)*Math.min(1,(900-d)/300));n++;}U.uNH.value=n;
+    U.uHaze.value[n].set(_pv.x*0.5+0.5,_pv.y*0.5+0.5,Math.min(0.07,Math.max(0.02,5/d)),Math.min(0.7,Math.abs(c.v)/360+0.15)*Math.min(1,(900-d)/300)*Math.min(1,(d-70)/80));n++;}U.uNH.value=n;
   const wx=race&&typeof race.wx==='number'?race.wx:WX,D=WXD[wx]||WXD[0];U.uShim.value=(!D.night&&!D.fog&&RAIN<0.05&&D.cl<0.5)?0.9:0;
   const fw=cam.getWorldDirection(_pv);fw.y=0;if(fw.lengthSq()<1e-4)fw.set(1,0,0);fw.normalize();_pv2.copy(cp).addScaledVector(fw,4000);_pv2.y=0;_pv2.project(cam);U.uHor.value=_pv2.y*0.5+0.5;
   // güneş ışınları
@@ -1878,10 +1877,10 @@ function prFrame(dt){PR.fr++;const want=QL===2&&!window.__plain&&renderer.capabi
   const wx=race&&typeof race.wx==='number'?race.wx:WX,D=WXD[wx]||WXD[0],nt=D.night?1:0;
   if(nt!==PR.night&&world){PR.night=nt;const sp=typeof SPT==='object'?Object.values(SPT):[];world.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m||!m.isMeshStandardMaterial||!m.map||!sp.includes(m.map))return;if(!m.emissiveMap){m.emissiveMap=m.map;m.emissive=new T.Color(0xffffff);m.needsUpdate=true;}m.emissiveIntensity=nt?0.85:0.0;});}
   // yansımalar
-  if(PR.hi){prCarEnv();prCubeUpdate();const ww=WET>0.18;if(asphM&&ww!==PR.wetEnv){PR.wetEnv=ww;asphM.envMap=ww&&PR.cube?PR.cube.rt.texture:null;asphM.needsUpdate=true;}}
+  if(PR.hi){prCarEnv();prCubeUpdate();const ww=WET>0.18;if(asphM&&ww!==PR.wetEnv){PR.wetEnv=ww;asphM.envMap=ww&&PR.cube&&PR.cube.pm?PR.cube.pm.texture:null;asphM.needsUpdate=true;}}
   else{if(PR.cube&&PR.cube.car)prCarEnv();if(asphM&&PR.wetEnv){PR.wetEnv=false;asphM.envMap=null;asphM.needsUpdate=true;}}}
 // lastik dumanı: kilitlenen frende ön, patinajda arka tekerlerden ışıklı, genişleyen duman
-function prTyreSmoke(c,dt,R){if(!fxP||c.dn||c.gone||c.ghost||WET>0.35)return;const sp=Math.abs(c.v),lock=(c.bk||0)>0.94&&sp>170&&Math.abs(c.steer||0)>0.3?((c.bk-0.94)*14+Math.abs(c.steer)*0.6):0,spin=(c.spin||0)>0.3?(c.spin-0.3)*3.2:0;
+function prTyreSmoke(c,dt,R){if(!fxP||c.dn||c.gone||c.ghost||WET>0.35)return;const sp=Math.abs(c.v),lock=(c.bk||0)>0.94&&sp>170&&Math.abs(c.steer||0)>0.3?((c.bk-0.94)*14+Math.abs(c.steer)*0.6):0,spin=(c.wsp||0)>0.3?(c.wsp-0.3)*3.2:0;
   const r=(lock+spin)*55*(1-WET*2);if(r<=0)return;for(let n=Math.round(dt*r+R()*0.5);n>0;n--){const fr=lock>spin,lx=fr?12:-17,lz=(R()<0.5?-1:1)*7,[x,y,z]=carPt(c,lx+(R()-0.5)*3,1.2+R(),lz),v=0.78+R()*0.12;
     fxEmit(fxP.smoke,x,y,z,-Math.cos(c.a)*c.v*0.12+(R()-0.5)*10,5+R()*6,-Math.sin(c.a)*c.v*0.12+(R()-0.5)*10,1.6+R()*1.4,6,34+R()*16,0.42,v,v,v*1.02,1);}}
 // GPU parçacıkları: kıvılcımların konumu her karede ekran kartında hesaplanır (doğuş konumu + hız + yerçekimi + zemine sekme);
@@ -2346,7 +2345,7 @@ function drive(c,thr,brk,st,dt){
   vmax*=(c.sm?1.045:1)*(bo?(c.om?1.04:1.025):1);if(vscOn){let cap=0.56;if(scOn){const pc=progress(c);let ah=null,gd=1e9;for(const o of cars){if(o===c||o.gone||o.dn||o.pit>=2||o.fin!=null)continue;const d=progress(o)-pc;if(d>0&&d<gd){gd=d;ah=o;}}cap=!ah?0.46:gd>18?0.74:gd>8?0.5:Math.min(0.5,Math.max(0.3,ah.v/c.vtop-0.02));}vmax=Math.min(vmax,c.vtop*cap);}
   if(bo)c.ers=Math.max(0,c.ers-dt*0.24);if(brk)c.ers=Math.min(c.om?1.35:1,c.ers+brk*0.32*dt);else if(!thr)c.ers=Math.min(c.om?1.35:1,c.ers+0.05*dt);
   // çekiş: düşük hızda tam gaz, özellikle ıslakta ve çimde, arka tekerleri patinaja düşürür
-  const spd0=Math.abs(c.v),spin=thr*Math.max(0,1-spd0/170)*(0.18+0.55*WET)*(onTrack?1:1.5)*(c.ty===0&&WET>0.4?1.3:1);c.spin=spin;
+  const spd0=Math.abs(c.v),spin=thr*Math.max(0,1-spd0/170)*(0.18+0.55*WET)*(onTrack?1:1.5)*(c.ty===0&&WET>0.4?1.3:1);c.wsp=spin;
   if(thr)c.v+=c.acc*thr*(1-0.42*Math.min(1,spin))*(1+0.1*c.tow)*(bo?(c.om?1.32:1.2):1)*(1-(Math.max(0,c.v)/Math.max(vmax,1))**2)*dt;
   if(brk)c.v-=BRK*brk*c.brk*(0.55+0.45*Math.min(1,c.v/c.vtop))*(0.55+0.45*Math.min(1,c.grip/c.cg))*dt*(onTrack?1:0.6);
   if(!thr&&!brk)c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v),(Math.abs(c.v)*0.12+12)*dt);
@@ -2360,8 +2359,25 @@ function drive(c,thr,brk,st,dt){
   // sert frende direksiyon kırılırsa ön teker kilitlenip düz gitmek ister; çimde ve ıslakta tutuş azalır
   const sN=Math.min(1,sp/140);let ym=1;if(!c.ai){ym=1+0.10*c.bk*sN-0.06*thr*Math.min(1,sp/180);
   if(c.bk>0.9&&Math.abs(c.steer)>0.45&&sp>90)ym*=1-0.22*(0.5+0.5*WET);if(!onTrack)ym*=0.78;}
-  if(c.spin>0.22&&Math.abs(c.steer)>0.15&&!c.ai)c.yr+=Math.sign(c.steer)*(c.spin-0.22)*1.2*dt*Math.sign(c.v||1); // patinajda arka kayar
-  c.a+=c.steer*yaw*ym*dt*Math.sign(c.v||1)+c.yr*dt;c.yr*=Math.exp(-2.5*dt);
+  if(c.wsp>0.22&&Math.abs(c.steer)>0.15&&!c.ai)c.yr+=Math.sign(c.steer)*(c.wsp-0.22)*1.2*dt*Math.sign(c.v||1); // patinajda arka kayar
+  const yT=c.steer*yaw*ym*Math.sign(c.v||1);
+  if(!c.ai){
+    // su birikintisinde kızaklama: yüksek hızda ıslak pistte ön lastikler suyu yaramaz, direksiyon boşalır
+    const aq=WET>0.65&&sp>240?Math.min(0.35,(WET-0.65)*1.2*Math.min(1,(sp-240)/160)):0;
+    // yaw ataleti: araç dönüşe anında değil, kısa bir gecikmeyle girer (hızlandıkça daha keskin)
+    c.yw=(c.yw||0)+(yT*(1-aq)-(c.yw||0))*Math.min(1,dt*(5+7*Math.min(1,sp/220)));
+    // tutunma sınırı: direksiyon sonuna kadar kırılınca lastikler doyar, araç dışa kayar ve hız kaybeder
+    const sat=Math.max(0,Math.abs(c.steer)-0.9)/0.1*Math.max(0,Math.min(1,(sp-180)/200))*0.55*(onTrack?1:1.8)*(1+0.6*WET);
+    if(sat>0){c.v-=Math.sign(c.v)*Math.min(Math.abs(c.v)*0.3,sat*aLat(c)*0.05*dt);const out=-Math.sign(c.steer)*sat*sp*0.018;c.sx+=-sa0*out*dt*4;c.sy+=ca0*out*dt*4;}
+    c.slip=Math.min(1,sat+aq);
+    // virajda ani gaz kesme: arka hafifler, araç içeri döner (lift-off oversteer)
+    if((c.pthr||0)>0.6&&!thr&&!c.bk&&Math.abs(c.steer)>0.45&&sp>170)c.yr+=Math.sign(c.steer)*Math.sign(c.v||1)*0.22*Math.min(1,sp/300)*(1+WET);
+    c.pthr=thr;
+    // kerb: yüksek hızda kerbe binince araç sarsılır ve biraz tutunma kaybeder
+    const dd=c.dist||0;if(dd>W/2-2&&dd<W/2+9&&sp>140){c.yr+=(Math.random()-0.5)*1.6*Math.min(1,sp/300)*dt*12;c.v-=Math.sign(c.v)*sp*0.04*dt;c.kerb=1;}else c.kerb=0;
+    c.a+=c.yw*dt+c.yr*dt;
+  }else c.a+=yT*dt+c.yr*dt;
+  c.yr*=Math.exp(-2.5*dt);
   if(Math.abs(c.v)>60){const f=cw*0.06*Math.min(1,Math.abs(c.v)/400);c.sx+=-sa0*f*dt*3;c.sy+=ca0*f*dt*3;}
   const k=Math.exp(-3*dt);c.x+=Math.cos(c.a)*c.v*dt+c.sx*dt;c.y+=Math.sin(c.a)*c.v*dt+c.sy*dt;c.sx*=k;c.sy*=k;
   c.wear+=c.wr*tyreWearMul(c.ty,WET)*sp*dt/lapLen;
@@ -2870,7 +2886,7 @@ const ramp=(p,a,b,c,d)=>p<a?0:p<b?(p-a)/(b-a):p<c?1:p<d?1-(p-c)/(d-c):0;
 function carVisual(c,m,dt,ic){const d=c.d||[0,0,0,0],svc=c.pit===3,p=svc?(c.svp||0):0,local=c.kind==='me'||c.kind==='bot';
   const showTy=svc&&local&&p>=0.44?c.nextTy:c.ty;if(m.tyShown!==showTy){m.ringM.color.set((TYRES[showTy]||TYRES[1]).col);m.tyShown=showTy;}
   const lift=svc&&p>0.08&&p<0.92?1.3:0;const hh=carH(c);m.g.position.set(c.x,lift+hh,c.y);m.g.rotation.y=-c.a;
-  if(ELEV){m.g.rotation.order='YZX';const i=c.idx,sl=(HGT[(i+2)%N]-HGT[(i-2+N)%N])/40*Math.cos(c.a-ang[i]);m.g.rotation.z=Math.atan(sl);m.g.rotation.x=-Math.atan(BANKS[i]*Math.cos(c.a-ang[i]));}else{m.g.rotation.z=0;m.g.rotation.x=0;}c.spin+=c.v*dt/2.9;
+  if(ELEV){m.g.rotation.order='YZX';const i=c.idx,sl=(HGT[(i+2)%N]-HGT[(i-2+N)%N])/40*Math.cos(c.a-ang[i]);m.g.rotation.z=Math.atan(sl);m.g.rotation.x=-Math.atan(BANKS[i]*Math.cos(c.a-ang[i]));}else{m.g.rotation.z=0;m.g.rotation.x=0;}{m.g.rotation.order='YZX';const sp=Math.abs(c.v),pT=-0.011*(c.bk||0)*Math.min(1,sp/120)+0.006*(c.thr||0)*Math.max(0,1-sp/400),rT=-(c.steer||0)*0.016*Math.min(1,sp/220)+(c.kerb?(Math.random()-0.5)*0.01:0);m.sp_p=(m.sp_p||0)+(pT-(m.sp_p||0))*Math.min(1,dt*7);m.sp_r=(m.sp_r||0)+(rT-(m.sp_r||0))*Math.min(1,dt*6);m.g.rotation.z+=m.sp_p;m.g.rotation.x+=m.sp_r;}c.spin+=c.v*dt/2.9;
   m.wheels.forEach(w=>w.rotation.y=-c.spin);if(m.covM){const fast=Math.abs(c.v)>110?1:0;if(fast!==m.wb){m.wb=fast;const X=sharedTex();m.covM.map=fast?X.coverB:X.cover;m.sideM.opacity=fast?0.22:1;}}if(m.blob)m.blob.position.y=0.07-(m.g.position.y-carH(c));m.front.forEach(f=>f.rotation.y=-c.steer*0.35);
   const out=svc?ramp(p,0.15,0.32,0.48,0.62):0;
   m.pivots.forEach(pv=>{const side=pv.userData.base[1]>0?1:-1,dz=svc&&p>0.5?0:(side>0?d[2]:d[3]);pv.rotation.x=side*dz*0.3;pv.position.z=pv.userData.base[1]+side*out*4.5;pv.position.y=2.9-out*1.1;});
@@ -3321,7 +3337,7 @@ function render(dt){tyreDebFx(dt);scFx(dt);ttFx();marshFx();clockT+=dt;if(clockT
   carMeshes.forEach((m,k)=>{const c=cars[k];m.g.visible=!!c&&!c.gone;});
   const RP=REPLAY?replayFrame(dt):null;
   const tgt=RP?RP.tgt:(me&&(me.ghost||!me.dn||crashCam)?me:null)||order().find(c=>!c.gone&&!c.dn)||me||null;
-  const cock=!RP&&tgt&&tgt===me&&view===0&&mode!=='menu'&&(!me.dn||me.ghost);
+  PR.tgt=tgt;const cock=!RP&&tgt&&tgt===me&&view===0&&mode!=='menu'&&(!me.dn||me.ghost);
   cars.forEach((c,k)=>{const m=carMeshes[k];if(!m)return;carVisual(c,m,dt,cock&&c===me);});debrisUpdate(dt);
   if(tgt){sun.position.set(tgt.x+SUNO.x,SUNO.y,tgt.y+SUNO.z);sun.target.position.set(tgt.x,0,tgt.y);}
   if(mode==='menu'&&tgt){$('drops').style.opacity=0;orbit+=dt*0.22;const R=cam.aspect>1.2?44:36,ox=Math.cos(orbit)*R,oz=Math.sin(orbit)*R,sh=cam.aspect>1.2?19:0;cam.position.set(tgt.x+ox,10,tgt.y+oz);cam.lookAt(tgt.x+(-oz/R)*sh,3,tgt.y+(ox/R)*sh);wheelRig.visible=false;if(cam.fov!==50){cam.fov=50;cam.updateProjectionMatrix();}prRender(dt);return;}
@@ -3817,7 +3833,7 @@ function padHaptics(dt){if(!padGp||!padCfg.rum||!me||mode==='menu'||paused){padL
   else if(gr>padLastG&&me.thr>0.5&&gr>1){rumble(0.25,0.1,60);}
   padLastV=me.v;padLastD=dmg;padLastG=gr;rumHold-=dt;rumT-=dt;if(rumHold>0||rumT>0)return;rumT=0.09;
   const sp=Math.min(1,Math.abs(me.v)/400),off=me.dist>W/2+8,kerb=!off&&me.dist>W/2-5,slide=Math.max(0,(me.lat||0)-0.9)*6;
-  const s=off?0.45*sp+0.15:0,w=Math.max(off?0.5*sp:kerb?0.55*sp:slide>0?Math.min(0.4,slide*0.4):0,(me.spin||0)>0.2?Math.min(0.5,me.spin*0.7):0);if(s>0.02||w>0.02)rumble(s,w,110);}
+  const s=off?0.45*sp+0.15:0,w=Math.max(off?0.5*sp:kerb?0.55*sp:slide>0?Math.min(0.4,slide*0.4):0,(me.wsp||0)>0.2?Math.min(0.5,me.wsp*0.7):0);if(s>0.02||w>0.02)rumble(s,w,110);}
 
 // ---------- kumandayla menüde gezinme: seçili tuş kararır, A basar, B geri ----------
 let NAVF=null,navRootL=null,navRep=0,navDir='';
