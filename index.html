@@ -44,7 +44,7 @@ select{min-height:44px;font:600 16px Archivo,sans-serif;border-radius:8px;border
 .tower i{width:4px;height:14px;border-radius:2px}
 .tower b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tower span{text-align:right;color:#ddd;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tr{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.btns{display:flex;gap:8px}
+.btns{display:flex;gap:8px;position:relative}.more{position:absolute;top:calc(100% + 6px);right:0;z-index:30;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:170px;padding:8px;border-radius:10px;background:#0b0f16ee;box-shadow:0 8px 24px #0008}.more[hidden]{display:none!important}.more button{justify-content:flex-start;text-align:left;width:100%}.more .lg{display:inline!important}@media (hover:hover) and (pointer:fine){#pitBtn,#toBtn,#pitTyBtn{display:none!important}}.moreB{font-size:17px!important;min-width:40px!important}.fps{font:700 12px/1 Archivo,monospace,sans-serif;color:#7CFC9A;background:#0009;padding:4px 7px;border-radius:6px;letter-spacing:.3px;pointer-events:none;font-variant-numeric:tabular-nums}.fps.mid{color:#ffd24a}.fps.low{color:#ff6b5e}
 .btns button{min-height:44px;min-width:44px;border-radius:8px;border:0;background:#111d;color:#fff;font:600 14px Archivo,sans-serif;padding:0 12px;cursor:pointer}
 #mini{width:180px;height:122px;border-radius:8px;background:#111c;pointer-events:none}
 .dash{position:absolute;right:12px;bottom:12px;background:#111d;color:#fff;border-radius:10px;padding:10px 14px;text-align:right;pointer-events:none;font-variant-numeric:tabular-nums}
@@ -243,7 +243,7 @@ kbd{font:600 13px Archivo,sans-serif;border:1px solid currentColor;border-radius
   <div class="game" id="game">
     <div class="hud"><div class="tower" id="tower" hidden></div></div><div class="spec" id="spec" hidden></div>
     <div class="stat" id="stat" hidden><span class="lab2" data-i18n="status"></span><div id="statSvg"></div><small id="statTxt"></small></div>
-    <div class="tr"><div class="btns"><button id="pitBtn" hidden aria-pressed="false"><span data-i18n="pitBtn"></span> <kbd>B</kbd></button><button id="photoBtn" aria-label="Photo mode"><span data-i18n="pfBtn"></span> <kbd>F</kbd></button><button id="stratBtn" aria-pressed="false" aria-label="Strategy"><span data-i18n="stBtn"></span> <kbd>I</kbd></button><button id="toBtn" hidden aria-label="Team order"><span class="lg" data-i18n="toBtn"></span> <kbd>T</kbd></button><button id="pitTyBtn" hidden aria-label="Pit tyres"><span class="lg" data-i18n="pitTyreBtn"></span> <b id="pitTyT">M</b></button><button id="view" aria-label="Camera"><span class="lg" data-i18n="cam"></span><span class="lg">: </span><span id="viewT"></span></button><button id="gfx" aria-label="Graphics"><span class="lg" data-i18n="gfx"></span><span class="lg">: </span><span id="gfxT"></span></button><button id="mute" aria-label="Sound"><span class="lg" data-i18n="sound"></span><span class="lg">: </span><span id="muteT"></span></button></div><canvas id="mini"></canvas></div>
+    <div class="tr"><div class="btns"><button id="pitBtn" hidden aria-pressed="false"><span data-i18n="pitBtn"></span> <kbd>B</kbd></button><button id="toBtn" hidden aria-label="Team order"><span class="lg" data-i18n="toBtn"></span> <kbd>T</kbd></button><button id="pitTyBtn" hidden aria-label="Pit tyres"><span class="lg" data-i18n="pitTyreBtn"></span> <b id="pitTyT">M</b></button><button id="moreBtn" class="moreB" aria-label="Menu" aria-expanded="false" title="Menü">⚙</button><div class="more" id="moreM" hidden><button id="photoBtn" aria-label="Photo mode"><span data-i18n="pfBtn"></span> <kbd>F</kbd></button><button id="stratBtn" aria-pressed="false" aria-label="Strategy"><span data-i18n="stBtn"></span> <kbd>I</kbd></button><button id="view" aria-label="Camera"><span class="lg" data-i18n="cam"></span><span class="lg">: </span><span id="viewT"></span></button><button id="gfx" aria-label="Graphics"><span class="lg" data-i18n="gfx"></span><span class="lg">: </span><span id="gfxT"></span></button><button id="mute" aria-label="Sound"><span class="lg" data-i18n="sound"></span><span class="lg">: </span><span id="muteT"></span></button></div></div><canvas id="mini"></canvas><div class="fps" id="fpsHud">-- FPS</div></div>
     <div class="dash"><div class="dtop"><div class="gear" id="gear"></div><div class="spd" id="spd">—</div></div><small data-i18n="kmh"></small><small id="lap"></small><small id="times"></small><small id="tyreHud"></small><small id="wxHud"></small><small id="ersHud" class="ers" hidden><span id="ersTxt"></span><i><u id="ersFill"></u></i></small><small id="ruleHud" class="rule" hidden data-i18n="ruleHud"></small><small id="windHud" class="wind" hidden><i id="windArr">➜</i> <span id="windTxt"></span></small><small id="towHud" class="tow" hidden data-i18n="tow"></small></div>
     <div class="sect" id="sect" hidden></div><div class="fl" id="fl" hidden></div><div class="drops" id="drops"></div>
     <div class="lights" id="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
@@ -1851,7 +1851,7 @@ function prPostUniforms(dt){const P0=PR.post,U=P0.mat.uniforms,vp=_pm.multiplyMa
   _pv.copy(SUNO).normalize().multiplyScalar(8000).add(cp);_pv.project(cam);const on=_pv.z<1&&_pv.x>-1.6&&_pv.x<1.6&&_pv.y>-1.6&&_pv.y<1.6,cl=Math.min(1,RAIN*1.1+(D.cl||0));
   U.uSun.value.set(_pv.x*0.5+0.5,_pv.y*0.5+0.5,on&&!D.night?Math.max(0,1-Math.max(Math.abs(_pv.x),Math.abs(_pv.y))/1.6)*(1-0.7*cl)*(D.fog?1.4:1):0);U.uSunC.value.copy(sun.color).multiplyScalar(D.sunset?0.55:0.4);
   U.uMB.value=1;}
-function prRender(dt){dt=dt||0;try{prFrame(dt);}catch(e){console.warn('[pr]',e);}
+function prRender(dt){dt=dt||0;if(dt>0)fpsTick(dt);try{prFrame(dt);}catch(e){console.warn('[pr]',e);}
   const P0=PR.hi?prPostInit():null;if(!P0){renderer.render(scene,cam);return;}
   renderer.getDrawingBufferSize(_dbs);if(_dbs.x!==P0.w||_dbs.y!==P0.h){P0.w=_dbs.x;P0.h=_dbs.y;P0.rt.setSize(_dbs.x,_dbs.y);P0.vrt.setSize(_dbs.x>>1,_dbs.y>>1);}
   cam.updateMatrixWorld();prTagCars();prPostUniforms(dt);
@@ -1900,6 +1900,13 @@ function prGpuFrame(dt){if(!PR.gp)prGpuInit();const P0=PR.gp;if(!P0)return;P0.t+
       prGpuEmit(x,y,z,ca*c.v*k+(R()-0.5)*45,12+R()*42,sa*c.v*k+(R()-0.5)*45,0.22+R()*0.45,0.9+R()*0.9);}});}
   const g=P0.geo.attributes;if(P0.hi>=P0.lo){for(const a of [g.aP0,g.aV0,g.aTL,g.aS]){a.updateRange.offset=P0.lo*a.itemSize;a.updateRange.count=(P0.hi-P0.lo+1)*a.itemSize;a.needsUpdate=true;}P0.lo=1e9;P0.hi=-1;}
   P0.pts.visible=P0.t<P0.until+0.1;}
+
+// sağ üst: ayar düğmeleri tek ⚙ menüsünde, FPS sağ kenarda
+(function(){const b=$('moreBtn'),m=$('moreM');if(!b||!m)return;const set=o=>{m.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false');};
+  b.addEventListener('click',e=>{e.stopPropagation();set(m.hidden);});m.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>set(false),0);},true);
+  document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target)&&e.target!==b)set(false);});addEventListener('keydown',e=>{if(e.code==='Escape'&&!m.hidden)set(false);});})();
+const FPSC={n:0,t:0,el:null};
+function fpsTick(dt){FPSC.n++;FPSC.t+=dt;if(FPSC.t<0.5)return;const f=Math.round(FPSC.n/FPSC.t);FPSC.n=0;FPSC.t=0;const el=FPSC.el||(FPSC.el=$('fpsHud'));if(!el)return;el.textContent=f+' FPS';el.className='fps'+(f<30?' low':f<50?' mid':'');}
 function prQ(q){PR.pomU.value=q===2?1:0;}
 window.__PR=PR;window.__G=()=>({race,me,WXD,WX,SUNO,cam,cars});
 
